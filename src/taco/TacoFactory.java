@@ -16,4 +16,21 @@ public class TacoFactory {
                 throw new IllegalArgumentException("Unknown taco type: " + type);
         }
     }
+
+    public Taco addTopping(Taco taco, ToppingType type) {
+        switch (type) {
+            case CHEESE:
+                return new Cheese(taco);
+            case GUACAMOLE:
+                return new Guacamole(taco);
+            case SALSA:
+                return new Salsa(taco);
+            case SOUR_CREAM:
+                return new SourCream(taco);
+            case JALAPENOS:
+                return new Jalapenos(taco);
+            default:
+                throw new IllegalArgumentException("Unknown topping type: " + type);
+        }
+    }
 }
