@@ -1,14 +1,16 @@
 package taco;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.List;
-
 
 public class Order {
 
     private Taco taco;
     private OrderStatus status = OrderStatus.IN_PROGRESS;
     private final List<OrderObserver> observers = new ArrayList<>();
+    private final Deque<Command> history = new ArrayDeque<>();
 
     public Taco getTaco() {
         return taco;
@@ -38,6 +40,41 @@ public class Order {
         }
     }
 
+    public boolean hasTopping(ToppingType type) {
+        Taco current = taco;
+        while (current instanceof ToppingDecorator) {
+            ToppingDecorator topping = (ToppingDecorator) current;
+            if (topping.getType() == type) {
+                return true;
+            }
+            current = topping.getWrappedTaco();
+        }
+        return false;
+    }
+
+    public void executeCommand(Command c) {
+        if (status != OrderStatus.IN_PROGRESS) {
+            notifyObservers("Sorry, this order can no longer be changed.");
+            return;
+        }
+        if (c.execute()) {
+            history.push(c);
+        } else {
+            notifyObservers("Sorry, this topping cannot be added. Each topping can be added only once, "
+                    + "and salsa cannot be combined with jalapenos.");
+        }
+    }
+
+    public boolean undoLast() {
+        if (status != OrderStatus.IN_PROGRESS || history.isEmpty()) {
+            return false;
+        }
+        Command last = history.pop();
+        last.undo();
+        notifyObservers("The last topping has been removed.");
+        return true;
+    }
+
     public double getTotal() {
         return taco == null ? 0 : taco.getPrice();
     }
@@ -49,6 +86,7 @@ public class Order {
         }
         if (payment.pay(getTotal())) {
             status = OrderStatus.PLACED;
+            history.clear();
             notifyObservers("Thank you! Your order has been placed and paid by "
                     + payment.getName().toLowerCase() + ": " + taco);
             return true;
@@ -62,6 +100,7 @@ public class Order {
             return;
         }
         status = OrderStatus.CANCELLED;
+        history.clear();
         notifyObservers("Your order has been cancelled. We hope to see you again soon.");
     }
 }
